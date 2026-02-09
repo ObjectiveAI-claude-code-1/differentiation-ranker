@@ -1,0 +1,531 @@
+{
+  "type": "vector.function",
+  "description": "Rank startup ideas by how clearly they differentiate from alternatives and position themselves. Returns a probability distribution over items (scores summing to ~1), with higher scores indicating stronger differentiation. Evaluates competitive awareness, positioning clarity, and internal coherence across each idea.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for ranking startup ideas by differentiation strength",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "Array of startup ideas to rank against each other. Each item can be text, image, audio, video, or a composite array combining multiple formats.",
+        "minItems": 2,
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "A text-based startup pitch (elevator pitch, one-pager, executive summary, or informal description)"
+            },
+            {
+              "type": "image",
+              "description": "A visual pitch element (pitch deck slide, product screenshot, infographic)"
+            },
+            {
+              "type": "audio",
+              "description": "An audio pitch element (voice memo, recorded pitch, podcast clip)"
+            },
+            {
+              "type": "video",
+              "description": "A video pitch element (demo video, pitch recording, explainer video)"
+            },
+            {
+              "type": "array",
+              "description": "A composite item combining multiple formats (e.g., text description + pitch deck images)",
+              "minItems": 1,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "image"
+                  },
+                  {
+                    "type": "audio"
+                  },
+                  {
+                    "type": "video"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "items"
+    ]
+  },
+  "input_maps": [
+    {
+      "$starlark": "input['items']"
+    }
+  ],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for COMPETITIVE LANDSCAPE AWARENESS. Assess whether this startup idea demonstrates awareness that alternatives exist and understanding of the competitive landscape.\n\nConsider:\n- Does the pitch acknowledge that competitors or alternative solutions exist?\n- Does it show genuine understanding of why alternatives exist and what they do well?\n- Does it go beyond superficial name-dropping to reveal competitive intelligence?\n- Does it avoid the naïve \"we have no competitors\" claim?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The pitch ignores competition, claims no competitors exist, or mentions competitors only superficially without genuine understanding of the landscape."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The pitch demonstrates deep competitive awareness, articulating not just who competitors are but why they exist, what they do well, and where they fall short."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for MEANINGFUL DIFFERENTIATION. Assess whether the claimed differentiation addresses fundamental aspects of value creation or merely surface-level features.\n\nConsider:\n- Is the differentiation strategic (different customer segment, business model, technology, distribution) or merely tactical (minor features, UI differences)?\n- Does the differentiation address the core value proposition or peripheral elements?\n- Would this difference matter to customers in their purchase decision?\n- Is the differentiation sustainable or easily copied?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The differentiation is superficial, focusing on minor features, cosmetic differences, or table-stakes capabilities claimed as unique. Feature-level differences masquerading as strategic differentiation."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The differentiation is fundamental and strategic, addressing different target segments, business models, or enabling technologies that competitors cannot easily replicate."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for answering \"WHY THIS AND NOT ALTERNATIVES\". Assess whether the pitch explicitly answers why customers should choose this over alternatives.\n\nConsider:\n- Does the pitch acknowledge that customers have choices?\n- Does it articulate precisely why this choice is superior for the specific customer being targeted?\n- Is the comparison explicit or does it assume the answer is obvious?\n- Does it address both direct competitors and the status quo (doing nothing)?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The pitch avoids comparison, assumes differentiation is obvious, or provides no explicit answer to why customers should choose this over alternatives."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The pitch provides an explicit, compelling answer acknowledging customer choices and articulating specific reasons for superiority."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for IMMEDIATE CUSTOMER COMPREHENSION. Assess whether a customer could understand within seconds why this offering is different.\n\nConsider:\n- Is the point of difference simple to grasp, even if the underlying product is complex?\n- Could a customer explain this difference to a colleague after brief exposure?\n- Does understanding the difference require extensive context or industry knowledge?\n- Would this differentiation survive the 'telephone game' from pitch to memory to conversation?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The difference is buried in jargon, requires extensive context, or is too abstract to operationalize. Customers would struggle to explain it."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The difference is instantly graspable. A customer could explain it in one sentence after brief exposure."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for SIMPLICITY AND MEMORABILITY. Assess whether the positioning can be captured simply and would stick in someone's memory.\n\nConsider:\n- Can the positioning be captured in a phrase or single sentence?\n- Does it leverage existing mental models (e.g., 'The X for Y' formula) effectively?\n- Would this positioning survive from pitch to memory to elevator conversation?\n- Is the positioning sticky - does it create a hook that aids recall?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The positioning is forgettable, generic, or requires so much qualification that it cannot be summarized. Would not stick in memory."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The positioning is crisp, memorable, and accurate. Could be repeated verbatim after hearing once."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for CLEAR MENTAL MODEL. Assess whether customers would understand what this idea replaces or augments in their current workflow.\n\nConsider:\n- Does the positioning create a clear 'switchboard' in the customer's mind?\n- When encountering a specific situation, would customers know to reach for this solution?\n- Is it clear what existing tool, process, or behavior this replaces or augments?\n- Does the positioning avoid vagueness that could apply to many categories?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - Vague or overly broad positioning that could replace many things or fit many situations. Customers wouldn't know when to reach for it."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - Crystal clear what this replaces or augments. Customers would know exactly when to use it versus alternatives."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for IMMEDIATE VALUE PROPOSITION. Assess whether the value (not just the differentiation) is apparent within the positioning itself.\n\nConsider:\n- Is the value proposition apparent within the positioning statement, not requiring additional explanation?\n- Does the positioning communicate both how it differs AND what value it creates?\n- Can readers understand the benefit without asking follow-up questions?\n- Is the value concrete and specific rather than abstract or generic?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The value is unclear, abstract, or requires extensive explanation. Differentiation without value, or value without differentiation."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The value proposition is immediately clear. Differentiation and value are communicated simultaneously in concrete terms."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for ECONOMY OF EXPLANATION. Assess whether the idea can be explained efficiently without excessive context, caveats, or setup.\n\nConsider:\n- Can the idea be explained in one breath?\n- Does understanding require knowing the founder's journey, industry history, or regulatory landscape?\n- Are there excessive caveats, qualifications, or 'but first you need to understand...' statements?\n- Does the pitch respect the audience's time and attention?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The idea requires extensive background, multiple qualifications, or long setup before the core can be understood. Does not respect audience attention."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The idea can be explained in seconds with no excessive context required. Respects audience attention."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for PROBLEM-SOLUTION ALIGNMENT. Assess whether the proposed solution actually addresses the stated problem.\n\nConsider:\n- Does the solution directly address the pain point described?\n- Is there drift between the problem framed and the solution offered?\n- Does the solution address the core problem or only peripheral symptoms?\n- Do the solution's capabilities match the problem's scope?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - Problem and solution have drifted apart. The solution addresses a different pain point than described, or only peripheral symptoms."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - Tight problem-solution fit. The solution is the logical answer to the stated problem."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for TARGET CUSTOMER CONSISTENCY. Assess whether the target customer appears consistent across all elements of the pitch.\n\nConsider:\n- Is the same customer profile implied in problem description, solution design, and go-to-market?\n- Are B2B solutions described with B2C use cases or vice versa?\n- Does the customer segment in the problem match the segment the solution serves?\n- Does the required behavior change match the sophistication of the target customer?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - Target customer appears confused or contradictory across different elements of the pitch. Different parts imply different customers."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - Target customer is consistent throughout. All elements align to serve the same segment."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for BUSINESS MODEL COHERENCE. Assess whether the business model (if mentioned) reinforces or undermines the positioning and other pitch elements.\n\nConsider:\n- Does the monetization approach fit the product usage patterns?\n- Does the pricing model align with the target customer's expectations?\n- Does the business model contradict the positioning?\n- Does it create the right incentives for the value proposition to be delivered?\n\nIf no business model is mentioned, evaluate based on what can be inferred.\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - Business model contradicts positioning, target customer, or product usage patterns. Creates misaligned incentives."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - Business model reinforces positioning, creates aligned incentives, and fits the target customer."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup pitches for UNIFIED VISION. Assess whether the pitch feels like a coherent whole or a collection of parts.\n\nConsider:\n- Does every element reinforce every other element?\n- Does the pitch feel inevitable - the only logical way to solve this problem for this customer?\n- Are there glaring gaps (no clear customer acquisition strategy, no moat, no path to profitability)?\n- Does the pitch feel assembled from disparate parts or unified in purpose?\n\nThe user will provide a startup pitch to evaluate. You must choose between LOW or HIGH."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': x} if type(x) == 'string' else x for x in map] if type(map) == 'list' else [map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - The pitch feels like a collection of parts with critical gaps or elements that contradict or ignore each other."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - The pitch feels inevitable and unified. Every element reinforces the whole with no critical gaps."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda s, t: [x / t if t > 0 else 1.0 / len(s) for x in s])((lambda o: [x['scores'][1] for x in o])(output), sum([x['scores'][1] for x in output]))"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'items': [item]} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'items': [sub['items'][0] for sub in input]}"
+  }
+}
